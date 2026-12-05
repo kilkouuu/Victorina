@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Недушно — интеллектуальная викторина</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-dot"></span>
+        <span>НЕДУШНО</span>
+      </div>
+      <div class="game-meta" id="gameMeta" hidden>
+        <span id="roundBadge" class="pill">Раунд 1</span>
+        <span id="progressBadge" class="pill pill-muted">1 / 32</span>
+        <button id="quitBtn" class="btn-ghost" title="В главное меню">Выйти</button>
+      </div>
+    </header>
+
+    <!-- СТАРТОВЫЙ ЭКРАН -->
+    <main id="setupScreen" class="screen active">
+      <div class="hero-block">
+        <p class="eyebrow">НАСТОЛЬНАЯ ВИКТОРИНА ДЛЯ КОМПАНИИ</p>
+        <h1>Вопросы, над которыми правда интересно подумать</h1>
+        <p class="subtitle">
+          Никакой школьной программы и сухих дат. Только абсурдные исторические совпадения,
+          логические ловушки и музыкальные шифры.
+        </p>
+      </div>
+
+      <div class="mode-grid">
+        <label class="mode-card selected" data-mode="teams">
+          <input type="radio" name="gameMode" value="teams" checked />
+          <div class="mode-header">
+            <span class="mode-tag">Режим 01</span>
+            <h3>Командная дуэль</h3>
+          </div>
+          <p>Две команды отвечают по очереди. Не знаете ответ? Можно спасовать и отдать вопрос соперникам — с шансом заработать или потерять очки.</p>
+          <div class="team-inputs" id="teamInputs">
+            <input type="text" id="team1Name" value="Команда А" placeholder="Название 1-й команды" />
+            <input type="text" id="team2Name" value="Команда Б" placeholder="Название 2-й команды" />
+          </div>
+        </label>
+
+        <label class="mode-card" data-mode="ffa">
+          <input type="radio" name="gameMode" value="ffa" />
+          <div class="mode-header">
+            <span class="mode-tag">Режим 02</span>
+            <h3>Общий стол</h3>
+          </div>
+          <p>Без деления на команды. Вопрос зачитывается всем сразу: обсуждайте вслух, спорьте и сверяйтесь с ответом в комфортном темпе.</p>
+        </label>
+      </div>
+
+      <div class="setup-footer">
+        <div class="filter-group">
+          <span>Длительность:</span>
+          <select id="deckSizeSelect">
+            <option value="all" selected>Полная игра (32 вопроса · ~40 мин)</option>
+            <option value="20">Средняя партия (20 вопросов · ~25 мин)</option>
+          </select>
+        </div>
+        <button id="startBtn" class="btn-primary">Начать игру</button>
+      </div>
+    </main>
+
+    <!-- ИГРОВОЙ ЭКРАН -->
+    <main id="gameScreen" class="screen">
+      <!-- Табло для командного режима -->
+      <div id="scoreboard" class="scoreboard">
+        <div class="team-box active" id="team1Box">
+          <div class="team-turn">Ваш ход</div>
+          <div class="team-title" id="team1Display">Команда А</div>
+          <div class="team-score" id="team1Score">0</div>
+        </div>
+        <div class="vs-divider">VS</div>
+        <div class="team-box" id="team2Box">
+          <div class="team-turn">Ваш ход</div>
+          <div class="team-title" id="team2Display">Команда Б</div>
+          <div class="team-score" id="team2Score">0</div>
+        </div>
+      </div>
+
+      <!-- Карточка вопроса -->
+      <article class="question-card" id="questionCard">
+        <div class="card-top">
+          <span class="category-label" id="categoryLabel">Категория</span>
+          <div class="timer-box">
+            <span id="timerDisplay">01:30</span>
+            <button id="timerToggleBtn" class="btn-tiny">Пауза</button>
+          </div>
+        </div>
+
+        <!-- Блок для эмодзи (показывается в музыкальном раунде) -->
+        <div id="emojiStage" class="emoji-stage" hidden></div>
+
+        <h2 class="question-text" id="questionText">Текст вопроса</h2>
+
+        <!-- Подсказка (опционально) -->
+        <div id="hintBox" class="hint-box" hidden></div>
+
+        <!-- Варианты или кнопки действия до ответа -->
+        <div id="preAnswerActions" class="actions-row">
+          <button id="showHintBtn" class="btn-secondary">Взять подсказку</button>
+          <button id="passTurnBtn" class="btn-secondary">Передать ход соперникам</button>
+          <button id="revealAnswerBtn" class="btn-primary">Показать ответ</button>
+        </div>
+
+        <!-- Блок ответа -->
+        <div id="answerPanel" class="answer-panel" hidden>
+          <div class="answer-header">Правильный ответ</div>
+          <div class="answer-main" id="answerText">Ответ</div>
+          <p class="answer-explanation" id="explanationText">Пояснение</p>
+
+          <!-- Встроенный аудиоплеер для музыкальных вопросов -->
+          <div id="audioBox" class="audio-box" hidden>
+            <div class="audio-meta">
+              <span class="audio-icon">♪</span>
+              <span id="trackTitle">Название трека</span>
+            </div>
+            <audio id="audioPlayer" controls preload="none"></audio>
+            <p id="audioMissingHint" class="audio-missing" hidden>
+              Файл трека не найден в папке <code>audio/</code>. Проверь имя файла в <code>data.js</code>.
+            </p>
+          </div>
+
+          <!-- Оценка ответа в командном режиме -->
+          <div id="teamScoringControls" class="scoring-controls">
+            <span class="scoring-label">Кто забирает балл?</span>
+            <div class="scoring-buttons">
+              <button class="btn-score" data-award="active" id="awardActiveBtn">+1 балл отвечающим</button>
+              <button class="btn-score" data-award="steal" id="awardStealBtn">+1 балл соперникам</button>
+              <button class="btn-score btn-score-none" data-award="none">Никому (0)</button>
+            </div>
+          </div>
+
+          <!-- Кнопка перехода дальше -->
+          <div class="next-row">
+            <button id="nextQuestionBtn" class="btn-primary">Следующий вопрос →</button>
+          </div>
+        </div>
+      </article>
+    </main>
+
+    <!-- ФИНАЛЬНЫЙ ЭКРАН -->
+    <main id="resultScreen" class="screen">
+      <div class="result-card">
+        <p class="eyebrow">ПАРТИЯ ОКОНЧЕНА</p>
+        <h2 id="winnerHeadline">Отличная игра!</h2>
+        <p id="winnerSubline" class="subtitle"></p>
+
+        <div id="finalScores" class="final-scores"></div>
+
+        <button id="restartBtn" class="btn-primary">Сыграть ещё раз</button>
+      </div>
+    </main>
+  </div>
+
+  <script src="data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
