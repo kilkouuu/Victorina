@@ -1,16 +1,213 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Викторина</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;1,400&family=Inter:wght@400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Мини-викторина</title>
+<style>
+:root { --c1: #1e3c72; --c2: #2a5298; }
+* { box-sizing: border-box; }
+body {
+  margin: 0; min-height: 100vh; font-family: system-ui, sans-serif; color: #fff;
+  background: linear-gradient(135deg, var(--c1), var(--c2));
+  transition: background 1s ease; display: flex; flex-direction: column; align-items: center;
+  overflow-x: hidden;
+}
+.silhouette { position: fixed; bottom: 0; left: 0; width: 100%; height: 220px; z-index: 0; pointer-events: none; }
+.lupa { position: fixed; top: -30px; right: -30px; width: 180px; opacity: .15; z-index: 0; pointer-events: none; }
+.card {
+  position: relative; z-index: 1; background: rgba(0,0,0,.35); border-radius: 20px;
+  padding: 30px; max-width: 720px; width: 92%; margin: 40px 0 200px;
+  box-shadow: 0 10px 30px rgba(0,0,0,.4); text-align: center;
+}
+.q { font-size: 1.5rem; margin: 20px 0; line-height: 1.4; }
+.emoji { font-size: 2.6rem; margin: 20px 0; letter-spacing: 4px; }
+.answer { background: rgba(255,255,255,.15); border-radius: 12px; padding: 15px; margin-top: 15px; display: none; }
+.note { font-style: italic; opacity: .85; margin-top: 8px; }
+button {
+  background: #ffcc4d; border: none; border-radius: 12px; padding: 12px 22px;
+  font-size: 1rem; cursor: pointer; margin: 6px; font-weight: 600;
+}
+button:hover { filter: brightness(1.1); }
+button.wrong { background: #ff6b6b; color: #fff; }
+button.good { background: #6bcf7f; }
+.info { opacity: .85; }
+table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+th, td { border-bottom: 1px solid rgba(255,255,255,.3); padding: 8px; text-align: left; }
+.hidden { display: none; }
+</style>
 </head>
 <body>
-  <main id="app"></main>
-  <script src="data.js"></script>
-  <script src="app.js"></script>
-</body>
-</html>
+
+<svg class="silhouette" viewBox="0 0 1440 220" preserveAspectRatio="none">
+  <path fill="rgba(0,0,0,0.4)" d="M0,220 L0,150 L200,60 L380,140 L560,30 L760,130 L940,50 L1140,140 L1300,70 L1440,130 L1440,220 Z"/>
+</svg>
+<svg class="lupa" viewBox="0 0 100 100">
+  <circle cx="40" cy="40" r="28" fill="none" stroke="#fff" stroke-width="10"/>
+  <line x1="60" y1="60" x2="92" y2="92" stroke="#fff" stroke-width="12" stroke-linecap="round"/>
+</svg>
+
+<div id="app" style="width:100%;display:flex;justify-content:center;"></div>
+
+<script>
+// Цвета фона, которые меняются с каждым вопросом
+const PALETTES = [
+  ["#1e3c72", "#2a5298"], ["#4b134f", "#c94b4b"], ["#0f2027", "#2c5364"],
+  ["#134e5e", "#71b280"], ["#42275a", "#734b6d"], ["#373b44", "#4286f4"],
+  ["#614385", "#516395"], ["#23074d", "#cc5333"]
+];
+
+// Обычные вопросы. level: 1 — легко, 2 — средне, 3 — сложно
+const TRIVIA = [
+  { level: 1, q: "Как называется стая фламинго?", a: "Фламбуайян (flamboyance)",
+    note: "Слово происходит от «flamboyant» — яркий, пылающий. Стая розовых птиц выглядит как вспышка яркого цвета." },
+  { level: 2, q: "Зачем в иллюминаторе самолёта есть маленькое отверстие?", a: "Оно выравнивает давление между слоями стекла.",
+    note: "Простыми словами: благодаря отверстию окна не потеют внутри и не трескаются снаружи." },
+  { level: 2, q: "Какой позывной был у Гагарина в полёте «Восток-1»?", a: "«Кедр»." },
+  { level: 2, q: "Остров Фазанов по очереди управляют две страны, каждые полгода меняя хозяина. Какие это страны?",
+    a: "Франция и Испания.", note: "Остров стоит на реке Бидасоа, и власть над ним переходит от одной страны к другой каждые полгода." },
+  { level: 2, q: "В какой стране больше всего часовых поясов и сколько их?", a: "Франция, 12 часовых поясов.",
+    note: "Это получилось благодаря островным владениям Франции в трёх океанах." },
+  { level: 1, q: "Клеопатра жила ближе по времени к высадке на Луну или к строительству пирамиды Хеопса?",
+    a: "К высадке на Луну.", note: "Клеопатра умерла в 30 году до н. э., а пирамиду Хеопса строили около 2560 года до н. э." },
+  { level: 2, q: "Какую компанию, известную сегодня видеоиграми, в 1889 году основали как производителя игральных карт?",
+    a: "Nintendo, в японском Киото." },
+  { level: 1, q: "Кто старше: акулы или деревья?", a: "Акулы.",
+    note: "Акулам около 450 миллионов лет, а первым деревьям примерно 385 миллионов." },
+  { level: 2, q: "Кто жил позже: мамонты или строители пирамиды Хеопса?", a: "Мамонты.",
+    note: "Последние мамонты на острове Врангеля жили около 4000 лет назад, а пирамиду строили примерно 4500 лет назад." },
+  { level: 1, q: "Какая пустыня самая большая в мире?", a: "Антарктическая.",
+    note: "В географии пустыней считается территория с очень малым количеством осадков, а не обязательно песок и жара." },
+  { level: 2, q: "Банан это фрукт или ягода?", a: "Ягода.",
+    note: "У банановой «пальмы» нет древесины: её «ствол» состоит из плотно скрученных листьев. По ботанике это травянистое растение." },
+  { level: 3, q: "Что из этого на самом деле является орехом: кокос, миндаль, фисташка или арахис?",
+    a: "Ни один из них.",
+    note: "Арахис — это боб, ближайший родственник гороха. Кокос, миндаль и фисташка — костянки, того же типа, что персик и слива." },
+  { level: 1, q: "Какое животное является официальным национальным символом Шотландии?", a: "Единорог.",
+    note: "В кельтской мифологии это существо считалось символом чистоты, гордости и неукротимого рыцарства." },
+  { level: 2, q: "Какое необычное наказание придумали в 18 веке в Пруссии для крестьян, которые отказывались сажать картофель?",
+    a: "Поля охраняли солдатами, которые делали вид, что строго берегут ценный овощ.",
+    note: "Фридрих Великий хотел, чтобы крестьяне сами начали его воровать и сажать у себя." },
+  { level: 2, q: "Какие интересные свойства есть у белого шоколада, если изучить его состав?",
+    a: "Он вообще не является шоколадом.", note: "В нём нет какао-порошка и тёртого какао. Состоит он только из масла какао, сахара и сухого молока." },
+  { level: 2, q: "Для кого на самом деле изначально придумали беговую дорожку в 1818 году?", a: "Для заключённых в британских тюрьмах.",
+    note: "Инженер Уильям Кьюбитт создал вращающийся барабан, по ступеням которого арестанты шли 6–8 часов в день." },
+  { level: 1, q: "В какой стране официально запрещено держать только одну морскую свинку?", a: "В Швейцарии.",
+    note: "По местному закону о защите животных морские свинки очень социальны и страдают от одиночества, поэтому их держат только парами." },
+  { level: 2, q: "Какое животное единственное в мире имеет отпечатки пальцев, которые почти неотличимы от человеческих?",
+    a: "Коала.", note: "Узоры на подушечках лап помогают коале цепляться за гладкую кору эвкалипта." },
+  { level: 1, q: "Из чего на самом деле делают крабовые палочки?", a: "Из белой рыбы (сурими).",
+    note: "Краба в них нет: это перемолотое филе минтая или хека с ароматизатором." },
+  { level: 1, q: "Какая птица умеет летать задом наперёд?", a: "Колибри.",
+    note: "Колибри — одна из немногих птиц, способных зависать и даже лететь хвостом вперёд." },
+  { level: 2, q: "Какие мышцы в нашем организме самые быстрые?", a: "Мышцы век.",
+    note: "Мы моргаем около 15 тысяч раз в день." },
+  { level: 2, q: "Какой континент находится во всех четырёх полушариях?", a: "Африка.",
+    note: "Через Африку проходят экватор и нулевой меридиан." },
+  { level: 3, q: "Какое явление может заставить корабль исчезнуть с радаров, хотя он находится прямо перед наблюдателем?",
+    a: "Атмосферная рефракция.",
+    note: "Простыми словами: воздух с разной плотностью как будто «загибает» радиоволны или свет, из-за чего корабль пропадает из поля зрения." },
+  { level: 2, q: "Сколько раз за сутки часовая и минутная стрелки совпадают?", a: "22 раза.",
+    note: "За 12 часов стрелки совпадают 11 раз, потому что минутная стрелка обгоняет часовую не за 12 часов, а за чуть больше часа, и так 11 раз за полный круг." },
+  { level: 3, q: "На первую клетку шахматной доски кладём 1 зерно, на вторую 2, на третью 4 и так далее (удваиваем). Сколько зёрен будет на всей доске?",
+    options: ["А) 13 миллионов зёрен", "Б) 65 миллиардов зёрен", "В) 5 триллионов", "Г) 18 квинтиллионов"],
+    a: "Г) 18 квинтиллионов.",
+    note: "Это около 18,4 квинтиллиона зёрен, больше, чем всё зерно, произведённое человечеством за всю историю." },
+  { level: 3, q: "Представь обычный лист бумаги толщиной 0,1 мм. Складываем его пополам 50 раз. Какой толщины будет стопка?",
+    options: ["А) десять тысяч километров", "Б) около ста тысяч километров", "В) 1 миллион километров", "Г) 100 миллионов километров"],
+    a: "Г) около 100 миллионов километров.",
+    note: "Каждый сгиб удваивает толщину, и после 50 складываний стопка почти достигает расстояния от Земли до Солнца!" }
+];
+
+// Музыкальные вопросы. Названия песен впишите в поле a, а файлы положите в папку music/
+const MUSIC = [
+  { type: "music", level: 1, emojis: "🙋‍♂️➡️🫵🫵➡️🙋‍♂️", a: "[впишите название песни]", audio: "music/1.mp3", note: "Подсказка для ведущего: «я это ты, ты это я...»" },
+  { type: "music", level: 2, emojis: "✈️⚪️💡1️⃣⚙️🌬", a: "[впишите название песни]", audio: "music/2.mp3", note: "Подсказка для ведущего: «и лететь по белому свету...»" },
+  { type: "music", level: 3, emojis: "🫵🙋‍♀️🙅‍♀️🕵‍♂️", a: "[впишите название песни]", audio: "music/3.mp3", note: "Подсказка для ведущего: «ты меня не ищи, я страдать...»" },
+  { type: "music", level: 2, emojis: "🧑🫵💋🗣❤️", a: "[впишите название песни]", audio: "music/4.mp3", note: "Подсказка для ведущего: «он тебя целует, говорит что любит»" },
+  { type: "music", level: 1, emojis: "👩👉✨️", a: "[впишите название песни]", audio: "music/5.mp3", note: "Подсказка для ведущего: «такие девушки как звёзды...»" },
+  { type: "music", level: 2, emojis: "❄️🚶‍♂️", a: "[впишите название песни]", audio: "music/6.mp3", note: "Подсказка для ведущего: «а снег идёт...»" },
+  { type: "music", level: 3, emojis: "🔊🔛💯👥❌️😴", a: "[впишите название песни]", audio: "music/7.mp3", note: "Подсказка для ведущего: «звук поставим на всю и соседи не спят...»" },
+  { type: "music", level: 1, emojis: "🫵👉🍾🥴", a: "[впишите название песни]", audio: "music/8.mp3", note: "Подсказка для ведущего: «а ты идёшь по барам...»" },
+  { type: "music", level: 3, emojis: "👥💔🚇", a: "[впишите название песни]", audio: "music/9.mp3", note: "Подсказка для ведущего: «нас ссорились поезда, но мирил нас пустой вокзал...»" },
+  { type: "music", level: 2, emojis: "👉🏦🚫💰", a: "[впишите название песни]", audio: "music/10.mp3", note: "Подсказка для ведущего: «это будто бы банк, но я не коплю...»" },
+  { type: "music", level: 3, emojis: "🙋‍♂️⏰️✈️🗓🚫👀", a: "[впишите название песни]", audio: "music/11.mp3", note: "Подсказка для ведущего: «я в моменте, и пролетел который день, я не заметил...»" },
+  { type: "music", level: 1, emojis: "❄️👉❤️", a: "[впишите название песни]", audio: "music/12.mp3", note: "Подсказка для ведущего: «зима в сердце, на душе вьюга...»" },
+  { type: "music", level: 2, emojis: "🤔❓️💃👉💃", a: "[впишите название песни]", audio: "music/13.mp3", note: "Подсказка для ведущего: «если хочешь танцевать, танцуй, танцуй»" }
+];
+
+let state = { round: 0, queue: [], idx: 0, results: [], teams: [], teamIdx: 0, teamResults: {} };
+let currentAudio = null;
+
+function esc(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// Перемешивает вопросы, но равномерно чередует уровни сложности
+function mixLevels(arr) {
+  const buckets = { 1: [], 2: [], 3: [] };
+  arr.forEach(item => buckets[item.level].push(item));
+  const lists = [1, 2, 3].map(l => shuffle(buckets[l]));
+  const result = [];
+  while (lists.some(l => l.length)) {
+    lists.forEach(l => { if (l.length) result.push(l.pop()); });
+  }
+  return result;
+}
+
+function setPalette(i) {
+  const p = PALETTES[i % PALETTES.length];
+  document.documentElement.style.setProperty("--c1", p[0]);
+  document.documentElement.style.setProperty("--c2", p[1]);
+}
+
+function showMenu() {
+  stopMusic();
+  setPalette(0);
+  document.getElementById("app").innerHTML = `
+    <div class="card">
+      <h1>🧠 Мини-викторина</h1>
+      <p class="info">Раунд 1 — общий: все отвечают на вопросы.<br>Раунд 2 — командный: команды отвечают по очереди, вопросы и музыка перемешаны.</p>
+      <button onclick="startRound1()">Раунд 1: Общий</button>
+      <button onclick="startRound2()">Раунд 2: Командный</button>
+    </div>`;
+}
+
+function startRound1() {
+  state = { round: 1, queue: TRIVIA.slice(0, 13), idx: 0, results: [], teams: [], teamIdx: 0, teamResults: {} };
+  showQuestion();
+}
+
+function startRound2() {
+  const input = prompt("Названия команд через запятую:", "Команда 1, Команда 2");
+  let teams = (input || "").split(",").map(s => s.trim()).filter(Boolean);
+  if (teams.length < 2) teams = ["Команда 1", "Команда 2"];
+  const teamResults = {};
+  teams.forEach(t => teamResults[t] = { ok: 0, miss: 0 });
+  // Вторая половина обычных вопросов + все музыкальные, перемешанные
+  const pool = mixLevels([...TRIVIA.slice(13), ...MUSIC]);
+  state = { round: 2, queue: pool, idx: 0, results: [], teams, teamIdx: 0, teamResults };
+  showQuestion();
+}
+
+function showQuestion() {
+  if (state.idx >= state.queue.length) { finishRound(); return; }
+  const item = state.queue[state.idx];
+  setPalette(state.idx);
+  const roundName = state.round === 1 ? "Раунд 1 · Общий" : "Раунд 2 · Командный";
+  const teamLine = state.round === 2
+    ? `<p class="info">Отвечает команда: <b>${esc(state.teams[state.teamIdx])}</b></p>` : "";
+  const body = item.type === "music"
+    ? `<div class="emoji">${esc(item.emojis)}</div><p class="info">Угадай песню по эмодзи</p>`
+    : `<div class="q">${esc(item.q)}</div>` + (item.options ? `<p>${item.options.map(esc).join("<br>")}</p>` : "");
+
+  document.getElementById
