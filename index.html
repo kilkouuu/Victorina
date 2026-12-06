@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Мини-викторина</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-s="0">
+<div class="bg on"></div><div class="bg"></div>
+<div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div>
+<svg class="plane p1" viewBox="0 0 64 24" aria-hidden="true"><path d="M2 12 26 9 34 1h4l-4 8 18-1q10 0 10 4t-10 4l-18-1 4 8h-4l-8-8Z"/></svg>
+<svg class="plane p2" viewBox="0 0 64 24" aria-hidden="true"><path d="M2 12 26 9 34 1h4l-4 8 18-1q10 0 10 4t-10 4l-18-1 4 8h-4l-8-8Z"/></svg>
+
+<!-- силуэты внизу: горы / город / достопримечательности (меняются от вопроса к вопросу) -->
+<svg class="scene s0" viewBox="0 0 1200 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<path opacity=".22" d="M0 300V190L110 110 190 170 300 70 420 180 520 120 640 200 760 90 880 170 980 110 1100 180 1200 140V300Z"/>
+<path opacity=".42" d="M0 300V235L150 160 260 220 400 140 540 235 700 170 840 240 990 160 1110 225 1200 190V300Z"/>
+<path opacity=".55" d="M300 70 270 112 288 104 300 120 314 102 330 112ZM760 90 735 125 752 118 762 132 776 116 790 125Z"/></svg>
+<svg class="scene s1" viewBox="0 0 1200 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<path opacity=".22" d="M0 300V210h70v-50h60v70h50v-100h70v120h60v-80h80v110h50v-140h60v140h80v-70h60v-30h50v90h80v-120h70v120h60v-60h60v60h40H1200V300Z"/>
+<g opacity=".5"><rect x="0" y="240" width="80" height="60"/><rect x="90" y="190" width="60" height="110"/><rect x="160" y="225" width="90" height="75"/><rect x="270" y="150" width="70" height="150"/><path d="M300 150h10V110h-10Z M304 110h2V80h-2Z"/><rect x="360" y="215" width="100" height="85"/><path d="M475 300V230a35 35 0 0 1 70 0V300Z"/><rect x="558" y="170" width="60" height="130"/><rect x="630" y="235" width="90" height="65"/><rect x="735" y="140" width="80" height="160"/><rect x="830" y="205" width="70" height="95"/><rect x="915" y="165" width="60" height="135"/><rect x="990" y="230" width="100" height="70"/><rect x="1100" y="185" width="100" height="115"/></g></svg>
+<svg class="scene s2" viewBox="0 0 1200 300" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+<path opacity=".2" d="M0 300V250Q300 200 600 250T1200 240V300Z"/>
+<g opacity=".5"><path d="M120 300 190 160h15L222 40l17 120h15l70 140h-34l-32-80h-72l-32 80Z"/>
+<path d="M490 300v-35h140v35ZM500 265l60-30 60 30ZM520 235v-20h80v20ZM510 215l50-25 50 25ZM535 190v-15h50v15ZM530 175l30-25 30 25ZM558 150v-30h4v30Z"/>
+<path d="M760 300V210h200v90ZM780 210a80 80 0 0 1 160 0ZM866 130h8v-30h-8Z"/>
+<circle cx="1070" cy="220" r="70" fill="none" stroke="#000" stroke-width="6"/><path d="M1070 150v140M1000 220h140M1020 170l100 100M1120 170 1020 270M1070 220l-32 80M1070 220l32 80" stroke="#000" stroke-width="3" fill="none"/></g></svg>
+<main id="app"></main>
+<script src="questions.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
